@@ -63,6 +63,9 @@ black = { version = "*", allow-prereleases = true }
 channels-redis = "*"
 coverage = "*"
 daphne = "*"
+# Lock the asgiref and Django home-app runs, so CI tests them.
+asgiref = "~3.12.1"
+Django = "~5.2"
 graphene-django = "*"
 ipython = "*"
 isort = {version = "*", extras = ["pyproject"]}
@@ -109,7 +112,6 @@ persistent = "no"
 # Allow to load C extension modules.
 unsafe-load-any-extension = "yes"
 [tool.pylint."MESSAGES CONTROL"]
-# bad-continuation: Black does the job, no need to check.
 # design: Do not count lines, members, ..., no use.
 # similarities: Duplication does not mean bad design by itself.
 disable = "design,similarities"
@@ -131,10 +133,6 @@ variable-rgx = "[a-z_][a-z0-9_]{1,64}$"
 [tool.pylint.FORMAT]
 max-line-length="88"
 max-module-lines="9000" # Right, over nine thousand!
-[tool.pylint.STRING_QUOTES]
-docstring-quote = "double"
-string-quote = "double-avoid-escape"
-triple-quote = "double"
 [tool.pylint.PYLINT_DJANGO]
 # NOTE: When Pytest runs Pylint this setting is overwritten by the
 # environment variable `DJANGO_SETTINGS_MODULE` set by `pytest-django`.

@@ -131,14 +131,9 @@ async def test_heavy_load(gql, sync_resolvers, requests_number):
         receive_waitlist += [client.transport.receive(), client.transport.receive()]
 
     start_ts = time.monotonic()
-    await asyncio.wait(
-        [asyncio.create_task(f) if asyncio.iscoroutine(f) else f for f in send_waitlist]
-    )
+    await asyncio.wait([asyncio.create_task(c) for c in send_waitlist])
     responses, _ = await asyncio.wait(
-        [
-            asyncio.create_task(f) if asyncio.iscoroutine(f) else f
-            for f in receive_waitlist
-        ]
+        [asyncio.create_task(c) for c in receive_waitlist]
     )
     time_spent = time.monotonic() - start_ts
     print(
@@ -386,10 +381,9 @@ async def test_subscribe_and_many_unsubscribes(
             break
 
     print("Let's run all the tasks concurrently.")
-    awaitables = [
-        asyncio.create_task(f) if asyncio.iscoroutine(f) else f for f in awaitables
-    ]
-    _, pending = await asyncio.wait(awaitables, timeout=wait_timeout)
+    _, pending = await asyncio.wait(
+        [asyncio.create_task(c) for c in awaitables], timeout=wait_timeout
+    )
 
     # Check that the server withstood the flow of subscribe-unsubscribe
     # messages and successfully responded to all messages.
