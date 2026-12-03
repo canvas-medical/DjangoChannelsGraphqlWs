@@ -390,7 +390,7 @@ class Subscription(graphene.ObjectType):
         if cls._meta.subscribe is not None:
             subclass_groups = cls._meta.subscribe(root, info, *args, **kwds)
             # Properly handle `async def subscribe`.
-            if asyncio.iscoroutinefunction(cls._meta.subscribe):
+            if inspect.iscoroutinefunction(cls._meta.subscribe):
                 subclass_groups = asyncio.get_event_loop().run_until_complete(
                     subclass_groups
                 )
@@ -414,7 +414,7 @@ class Subscription(graphene.ObjectType):
             """Call `publish` with the payload."""
             result = cls._meta.publish(payload, info, *args, **kwds)
             # Properly handle `async def publish`.
-            if asyncio.iscoroutinefunction(cls._meta.publish):
+            if inspect.iscoroutinefunction(cls._meta.publish):
                 result = asyncio.get_event_loop().run_until_complete(result)
             return result
 
@@ -424,7 +424,7 @@ class Subscription(graphene.ObjectType):
                 return None
             result = cls._meta.unsubscribed(None, info, *args, **kwds)
             # Properly handle `async def unsubscribed`.
-            if asyncio.iscoroutinefunction(cls._meta.unsubscribed):
+            if inspect.iscoroutinefunction(cls._meta.unsubscribed):
                 result = asyncio.get_event_loop().run_until_complete(result)
             # There is not particular purpose of returning result of the
             # callback. We do it just for uniformity with `publish` and
