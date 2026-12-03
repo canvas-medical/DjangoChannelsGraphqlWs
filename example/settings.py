@@ -53,12 +53,11 @@ from typing import List
 # File "C:\Python38\lib\asyncio\events.py", line 501, in add_reader
 #   raise NotImplementedError
 # ```
-# NOTE: Actually this is already done in the `event_loop` fixture in the
-# `conftest.py` file, but this file imports earlier by the Pytest plugin
-# `pytest_django`. So we do this here as well.
-if sys.platform == "win32" and sys.version_info.minor >= 8:
+# NOTE: `pytest_django` imports this file before any test runs, so it
+# also sets the eventloop for the tests.
+if sys.platform == "win32":
     asyncio.set_event_loop_policy(
-        asyncio.WindowsSelectorEventLoopPolicy()  # pylint: disable=no-member
+        asyncio.WindowsSelectorEventLoopPolicy()  # pylint: disable=no-member,deprecated-class
     )
 
 

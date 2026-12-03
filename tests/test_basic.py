@@ -64,13 +64,11 @@ async def test_main_usecase(gql):
     sub_id = await client.send(
         msg_type="start",
         payload={
-            "query": textwrap.dedent(
-                """
+            "query": textwrap.dedent("""
                 subscription op_name {
                     on_chat_message_sent(user_id: ALICE) { event }
                 }
-                """
-            ),
+                """),
             "variables": {},
             "operationName": "op_name",
         },
@@ -83,15 +81,13 @@ async def test_main_usecase(gql):
     msg_id = await client.send(
         msg_type="start",
         payload={
-            "query": textwrap.dedent(
-                """
+            "query": textwrap.dedent("""
                 mutation op_name($message: String!) {
                     send_chat_message(message: $message) {
                         message
                     }
                 }
-                """
-            ),
+                """),
             "variables": {"message": message},
             "operationName": "op_name",
         },
@@ -140,11 +136,9 @@ async def test_subscribe_unsubscribe(gql):
     sub_id = await client.send(
         msg_type="start",
         payload={
-            "query": textwrap.dedent(
-                """
+            "query": textwrap.dedent("""
                 subscription op_name { on_chat_message_sent(user_id: ALICE) { event } }
-                """
-            ),
+                """),
             "variables": {},
             "operationName": "op_name",
         },
@@ -158,13 +152,11 @@ async def test_subscribe_unsubscribe(gql):
     sub_id = await client.send(
         msg_type="start",
         payload={
-            "query": textwrap.dedent(
-                """
+            "query": textwrap.dedent("""
                 subscription op_name {
                     on_chat_message_sent(user_id: TOM) { event }
                 }
-                """
-            ),
+                """),
             "variables": {},
             "operationName": "op_name",
         },
@@ -188,15 +180,13 @@ async def test_subscribe_unsubscribe(gql):
     msg_id = await client.send(
         msg_type="start",
         payload={
-            "query": textwrap.dedent(
-                """
+            "query": textwrap.dedent("""
                 mutation op_name {
                     send_chat_message(message: "Is there anybody here?") {
                         message
                     }
                 }
-                """
-            ),
+                """),
             "variables": "",
             "operationName": "op_name",
         },
@@ -256,13 +246,11 @@ async def test_subscription_groups(gql):
         sub_id = await client.send(
             msg_type="start",
             payload={
-                "query": textwrap.dedent(
-                    """
+                "query": textwrap.dedent("""
                     subscription op_name($user_id: UserId) {
                         on_chat_message_sent(user_id: $user_id) { event }
                     }
-                    """
-                ),
+                    """),
                 "variables": {"user_id": user_id},
                 "operationName": "op_name",
             },
@@ -286,15 +274,13 @@ async def test_subscription_groups(gql):
         msg_id = await client.send(
             msg_type="start",
             payload={
-                "query": textwrap.dedent(
-                    """
+                "query": textwrap.dedent("""
                     mutation op_name($message: String!, $user_id: UserId) {
                         send_chat_message(message: $message, user_id: $user_id) {
                             message
                         }
                     }
-                    """
-                ),
+                    """),
                 "variables": {"message": message, "user_id": user_id},
                 "operationName": "op_name",
             },

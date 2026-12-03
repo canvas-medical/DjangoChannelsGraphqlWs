@@ -37,7 +37,6 @@ NOTE: Links based on which this functionality is implemented:
   https://gist.github.com/tricoder42/af3d0337c1b33d82c1b32d12bd0265ec
 """
 
-
 import asyncio
 import concurrent
 import dataclasses
@@ -48,7 +47,6 @@ import types
 import weakref
 from typing import Any, Callable, Dict, List, Optional, Sequence
 
-import asgiref.sync
 import channels.generic.websocket as ch_websocket
 import django.core.serializers
 import django.db
@@ -66,6 +64,14 @@ LOG = logging.getLogger(__name__)
 
 # WebSocket subprotocol used for the GraphQL.
 GRAPHQL_WS_SUBPROTOCOL = "graphql-ws"
+
+
+def _task_generator(task_or_coro_list: List[Any]) -> List[Any]:
+    """Wrap each coroutine in the list in an asyncio task."""
+    return [
+        asyncio.create_task(f) if asyncio.iscoroutine(f) else f
+        for f in task_or_coro_list
+    ]
 
 
 class GraphqlWsConsumer(ch_websocket.AsyncJsonWebsocketConsumer):
@@ -262,7 +268,9 @@ class GraphqlWsConsumer(ch_websocket.AsyncJsonWebsocketConsumer):
 
         # Unsubscribe from the Channels groups.
         waitlist += [
-            self._channel_layer.group_discard(group, self.channel_name)
+            asyncio.create_task(
+                self._channel_layer.group_discard(group, self.channel_name)
+            )
             for group in self._sids_by_group
         ]
 
@@ -277,7 +285,7 @@ class GraphqlWsConsumer(ch_websocket.AsyncJsonWebsocketConsumer):
             waitlist += [self._keepalive_task]
 
         if waitlist:
-            await asyncio.wait(waitlist)
+            await asyncio.wait(_task_generator(waitlist))
 
         self._subscriptions.clear()
         self._sids_by_group.clear()
@@ -456,7 +464,7 @@ class GraphqlWsConsumer(ch_websocket.AsyncJsonWebsocketConsumer):
         # unsubscription.
         await asyncio.wait(
             [
-                self.receive_json({"type": "stop", "id": sid})
+                asyncio.create_task(self.receive_json({"type": "stop", "id": sid}))
                 for sid in self._sids_by_group[group]
             ]
         )
@@ -560,12 +568,10 @@ class GraphqlWsConsumer(ch_websocket.AsyncJsonWebsocketConsumer):
 
             # The `register` will be called from the worker thread
             # (spawned for a GraphQL processing) when a client
-            # subscribes. So we "synchronize" it with `async_to_sync`.
-            # NOTE: It is important to invoke `async_to_sync` in the
-            # thread with the eventloop which serves this consumer. This
-            # assures that IO operations is performed within a single
-            # eventloop.
-            register_subscription = asgiref.sync.async_to_sync(
+            # subscribes. So we run it on the eventloop which serves
+            # this consumer, which assures that IO operations are
+            # performed within a single eventloop.
+            register_subscription = self._on_eventloop(
                 functools.partial(self._register_subscription, operation_id)
             )
 
@@ -653,10 +659,9 @@ class GraphqlWsConsumer(ch_websocket.AsyncJsonWebsocketConsumer):
                 # Subscribe to the observable.
                 # NOTE: The function `on_next` is called from a
                 # threadpool which processes all GraphQL requests. So we
-                # wrap `_send_gql_data` into `async_to_sync` here, so
-                # eventually `_send_gql_data` will be invoked from the
-                # current eventloop.
-                send_gql_data = asgiref.sync.async_to_sync(self._send_gql_data)
+                # run `_send_gql_data` on the eventloop which serves
+                # this consumer.
+                send_gql_data = self._on_eventloop(self._send_gql_data)
                 result.subscribe(
                     lambda r: send_gql_data(operation_id, r.data, r.errors)
                 )
@@ -764,7 +769,7 @@ class GraphqlWsConsumer(ch_websocket.AsyncJsonWebsocketConsumer):
             notifier_task=notifier_task,
         )
 
-        await asyncio.wait(waitlist)
+        await asyncio.wait(_task_generator(waitlist))
 
         return stream
 
@@ -811,7 +816,8 @@ class GraphqlWsConsumer(ch_websocket.AsyncJsonWebsocketConsumer):
                 waitlist.append(
                     self._channel_layer.group_discard(group, self.channel_name)
                 )
-        await asyncio.wait(waitlist)
+
+        await asyncio.wait(_task_generator(waitlist))
 
         # Call the subscription class `unsubscribed` handler in a worker
         # thread, cause it may invoke long-running synchronous tasks.
@@ -987,6 +993,32 @@ class GraphqlWsConsumer(ch_websocket.AsyncJsonWebsocketConsumer):
             " function must be called from the thread where the"
             " eventloop serving the consumer is running."
         )
+
+    def _on_eventloop(self, coroutine_function):
+        """Wrap `coroutine_function` to run on the consumer's eventloop.
+
+        The wrapper is called from the worker threads which process
+        GraphQL requests. Each call schedules the coroutine on the
+        eventloop serving this consumer and blocks until it finishes.
+        The eventloop is the one stored on the consumer, so it does not
+        depend on which eventloop the calling thread has set.
+
+        Args:
+            coroutine_function: The coroutine function to wrap.
+
+        Returns:
+            A regular function running `coroutine_function` on the
+            consumer's eventloop and returning its result.
+
+        """
+        eventloop = self._eventloop
+
+        def run_on_eventloop(*args, **kwds):
+            return asyncio.run_coroutine_threadsafe(
+                coroutine_function(*args, **kwds), eventloop
+            ).result()
+
+        return run_on_eventloop
 
     def _spawn_background_task(self, awaitable):
         """Spawn background task.
