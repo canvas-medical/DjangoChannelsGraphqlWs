@@ -299,7 +299,7 @@ class Subscription(graphene.ObjectType):
     # ------------------------------------------------------------------- IMPLEMENTATION
 
     @classmethod
-    def __init_subclass_with_meta__(
+    def __init_subclass_with_meta__(  # pylint: disable=arguments-renamed
         cls,
         subscribe=None,
         publish=None,

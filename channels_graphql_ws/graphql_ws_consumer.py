@@ -37,7 +37,6 @@ NOTE: Links based on which this functionality is implemented:
   https://gist.github.com/tricoder42/af3d0337c1b33d82c1b32d12bd0265ec
 """
 
-
 import asyncio
 import concurrent
 import dataclasses
@@ -46,7 +45,7 @@ import logging
 import traceback
 import types
 import weakref
-from typing import Any, Callable, Dict, Generator, List, Optional, Sequence
+from typing import Any, Callable, Dict, List, Optional, Sequence
 
 import channels.generic.websocket as ch_websocket
 import django.core.serializers
@@ -66,13 +65,13 @@ LOG = logging.getLogger(__name__)
 # WebSocket subprotocol used for the GraphQL.
 GRAPHQL_WS_SUBPROTOCOL = "graphql-ws"
 
-@staticmethod
+
 def _task_generator(task_or_coro_list: List[Any]) -> List[Any]:
-    """Util to return a list of asyncio tasks from a list that may
-    contain coroutines.
-    """
-    return [asyncio.create_task(f) if asyncio.iscoroutine(f) else f
-        for f in task_or_coro_list]
+    """Wrap each coroutine in the list in an asyncio task."""
+    return [
+        asyncio.create_task(f) if asyncio.iscoroutine(f) else f
+        for f in task_or_coro_list
+    ]
 
 
 class GraphqlWsConsumer(ch_websocket.AsyncJsonWebsocketConsumer):
@@ -271,7 +270,7 @@ class GraphqlWsConsumer(ch_websocket.AsyncJsonWebsocketConsumer):
         waitlist += [
             asyncio.create_task(
                 self._channel_layer.group_discard(group, self.channel_name)
-                )
+            )
             for group in self._sids_by_group
         ]
 

@@ -101,7 +101,7 @@ async def test_heavy_load(gql, sync_resolvers, requests_number):
     # Name of Graphql Query used in this test.
     if sync_resolvers == "sync":
         query = "fast_op_sync"
-    elif sync_resolvers == "async":
+    else:
         query = "fast_op_async"
 
     print("Establish & initialize WebSocket GraphQL connection.")
@@ -131,8 +131,15 @@ async def test_heavy_load(gql, sync_resolvers, requests_number):
         receive_waitlist += [client.transport.receive(), client.transport.receive()]
 
     start_ts = time.monotonic()
-    await asyncio.wait([asyncio.create_task(f) if asyncio.iscoroutine(f) else f for f in send_waitlist])
-    responses, _ = await asyncio.wait([asyncio.create_task(f) if asyncio.iscoroutine(f) else f for f in receive_waitlist])
+    await asyncio.wait(
+        [asyncio.create_task(f) if asyncio.iscoroutine(f) else f for f in send_waitlist]
+    )
+    responses, _ = await asyncio.wait(
+        [
+            asyncio.create_task(f) if asyncio.iscoroutine(f) else f
+            for f in receive_waitlist
+        ]
+    )
     time_spent = time.monotonic() - start_ts
     print(
         f"RPS: { (requests_number / time_spent) if time_spent != 0 else '∞'}"
@@ -169,7 +176,7 @@ async def test_unsubscribe_one_of_many_subscriptions(gql, sync_resolvers):
     if sync_resolvers == "sync":
         mutation = "send_chat_message_sync"
         subscription = "on_chat_message_sent_sync"
-    elif sync_resolvers == "async":
+    else:
         mutation = "send_chat_message_async"
         subscription = "on_chat_message_sent_async"
 
@@ -193,12 +200,9 @@ async def test_unsubscribe_one_of_many_subscriptions(gql, sync_resolvers):
     sub_id_1 = await client.send(
         msg_type="start",
         payload={
-            "query": textwrap.dedent(
-                """
+            "query": textwrap.dedent("""
                 subscription op_name { %s(user_id: ALICE) { event } }
-                """
-                % subscription
-            ),
+                """ % subscription),
             "variables": {},
             "operationName": "op_name",
         },
@@ -206,12 +210,9 @@ async def test_unsubscribe_one_of_many_subscriptions(gql, sync_resolvers):
     sub_id_2 = await client.send(
         msg_type="start",
         payload={
-            "query": textwrap.dedent(
-                """
+            "query": textwrap.dedent("""
                 subscription op_name { %s(user_id: ALICE) { event } }
-                """
-                % subscription
-            ),
+                """ % subscription),
             "variables": {},
             "operationName": "op_name",
         },
@@ -219,12 +220,9 @@ async def test_unsubscribe_one_of_many_subscriptions(gql, sync_resolvers):
     sub_id_new = await client_new.send(
         msg_type="start",
         payload={
-            "query": textwrap.dedent(
-                """
+            "query": textwrap.dedent("""
                 subscription op_name { %s(user_id: ALICE) { event } }
-                """
-                % subscription
-            ),
+                """ % subscription),
             "variables": {},
             "operationName": "op_name",
         },
@@ -239,16 +237,13 @@ async def test_unsubscribe_one_of_many_subscriptions(gql, sync_resolvers):
     msg_id = await client.send(
         msg_type="start",
         payload={
-            "query": textwrap.dedent(
-                """
+            "query": textwrap.dedent("""
                 mutation op_name($message: String!, $user_id: UserId) {
                     %s(message: $message, user_id: $user_id) {
                         message
                     }
                 }
-                """
-                % mutation
-            ),
+                """ % mutation),
             "variables": {"message": message, "user_id": "ALICE"},
             "operationName": "op_name",
         },
@@ -300,7 +295,7 @@ async def test_subscribe_and_many_unsubscribes(
     if sync_resolvers == "sync":
         mutation = "send_chat_message_sync"
         subscription = "on_chat_message_sent_sync"
-    elif sync_resolvers == "async":
+    else:
         mutation = "send_chat_message_async"
         subscription = "on_chat_message_sent_async"
 
@@ -326,14 +321,11 @@ async def test_subscribe_and_many_unsubscribes(
         sub_id = await client.send(
             msg_type="start",
             payload={
-                "query": textwrap.dedent(
-                    """
+                "query": textwrap.dedent("""
                     subscription op_name($user_id: UserId) {
                         %s(user_id: $user_id) { event }
                     }
-                    """
-                    % subscription
-                ),
+                    """ % subscription),
                 "variables": {"user_id": user_id},
                 "operationName": "op_name",
             },
@@ -394,7 +386,9 @@ async def test_subscribe_and_many_unsubscribes(
             break
 
     print("Let's run all the tasks concurrently.")
-    awaitables = [asyncio.create_task(f) if asyncio.iscoroutine(f) else f for f in awaitables]
+    awaitables = [
+        asyncio.create_task(f) if asyncio.iscoroutine(f) else f for f in awaitables
+    ]
     _, pending = await asyncio.wait(awaitables, timeout=wait_timeout)
 
     # Check that the server withstood the flow of subscribe-unsubscribe
@@ -419,16 +413,13 @@ async def test_subscribe_and_many_unsubscribes(
     msg_id = await client.send(
         msg_type="start",
         payload={
-            "query": textwrap.dedent(
-                """
+            "query": textwrap.dedent("""
                 mutation op_name($message: String!, $user_id: UserId) {
                     %s(message: $message, user_id: $user_id) {
                         message
                     }
                 }
-                """
-                % mutation
-            ),
+                """ % mutation),
             "variables": {"message": message, "user_id": "ALICE"},
             "operationName": "op_name",
         },
@@ -473,7 +464,7 @@ async def test_message_order_in_subscribe_unsubscribe_loop(
     # Names of Graphql mutation and subscription used in this test.
     if sync_resolvers == "sync":
         subscription = "on_chat_message_sent_sync"
-    elif sync_resolvers == "async":
+    else:
         subscription = "on_chat_message_sent_async"
 
     print("Establish & initialize WebSocket GraphQL connection.")
@@ -494,14 +485,11 @@ async def test_message_order_in_subscribe_unsubscribe_loop(
         sub_id = await client.send(
             msg_type="start",
             payload={
-                "query": textwrap.dedent(
-                    """
+                "query": textwrap.dedent("""
                     subscription op_name($user_id: UserId) {
                         %s(user_id: $user_id) { event }
                     }
-                    """
-                    % subscription
-                ),
+                    """ % subscription),
                 "variables": {"user_id": user_id},
                 "operationName": "op_name",
             },
@@ -580,7 +568,7 @@ async def test_message_order_in_broadcast_unsubscribe_loop(
     if sync_resolvers == "sync":
         mutation = "send_chat_message_sync"
         subscription = "on_chat_message_sent_sync"
-    elif sync_resolvers == "async":
+    else:
         mutation = "send_chat_message_async"
         subscription = "on_chat_message_sent_async"
 
@@ -611,14 +599,11 @@ async def test_message_order_in_broadcast_unsubscribe_loop(
         sub_id = await client.send(
             msg_type="start",
             payload={
-                "query": textwrap.dedent(
-                    """
+                "query": textwrap.dedent("""
                     subscription op_name($user_id: UserId) {
                         %s(user_id: $user_id) { event }
                     }
-                    """
-                    % subscription
-                ),
+                    """ % subscription),
                 "variables": {"user_id": "ALICE"},
                 "operationName": "op_name",
             },
@@ -626,16 +611,13 @@ async def test_message_order_in_broadcast_unsubscribe_loop(
         )
 
         spam_payload = {
-            "query": textwrap.dedent(
-                """
+            "query": textwrap.dedent("""
                 mutation op_name($message: String!, $user_id: UserId) {
                     %s(message: $message, user_id: $user_id) {
                         message
                     }
                 }
-                """
-                % mutation
-            ),
+                """ % mutation),
             "variables": {
                 "message": "__SPAM_SPAM_SPAM_SPAM_SPAM_SPAM__",
                 "user_id": "ALICE",
@@ -742,7 +724,7 @@ async def test_message_order_in_subscribe_unsubscribe_all_loop(
     # Name of Graphql subscription used in this test.
     if sync_resolvers == "sync":
         subscription = "on_chat_message_sent_sync"
-    elif sync_resolvers == "async":
+    else:
         subscription = "on_chat_message_sent_async"
 
     print("Establish & initialize WebSocket GraphQL connection.")
@@ -767,14 +749,11 @@ async def test_message_order_in_subscribe_unsubscribe_all_loop(
         sub_id = await client.send(
             msg_type="start",
             payload={
-                "query": textwrap.dedent(
-                    """
+                "query": textwrap.dedent("""
                     subscription op_name($user_id: UserId) {
                         %s(user_id: $user_id) { event }
                     }
-                    """
-                    % subscription
-                ),
+                    """ % subscription),
                 "variables": {"user_id": user_id},
                 "operationName": "op_name",
             },
@@ -790,7 +769,7 @@ async def test_message_order_in_subscribe_unsubscribe_all_loop(
                     time.sleep(DELAY_BETWEEN_UNSUBSCRIBE_CALLS)
 
             await loop.run_in_executor(pool, unsubscribe_all)
-        elif sync_resolvers == "async":
+        else:
             for _ in range(NUMBER_OF_UNSUBSCRIBE_CALLS):
                 await OnChatMessageSentAsync.unsubscribe()
                 await asyncio.sleep(DELAY_BETWEEN_UNSUBSCRIBE_CALLS)

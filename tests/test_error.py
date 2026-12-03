@@ -118,13 +118,11 @@ async def test_error_cases(gql):
     msg_id = await client.send(
         msg_type="start",
         payload={
-            "query": textwrap.dedent(
-                """
+            "query": textwrap.dedent("""
                 query { projects { path wrong_field } }
                 query a { projects }
                 { wrong_name }
-                """
-            ),
+                """),
             "variables": {},
             "operationName": "",
         },

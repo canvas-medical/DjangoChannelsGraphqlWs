@@ -56,7 +56,7 @@ def test_isort(src_dir):
     """Run Isort."""
     isort = plumbum.local["isort"]
     with plumbum.local.cwd(PROJECT_ROOT_DIR):
-        result = isort("--check-only", "-rc", src_dir)
+        result = isort("--check-only", src_dir)
         if result:
             print("\nIsort:", result)
 

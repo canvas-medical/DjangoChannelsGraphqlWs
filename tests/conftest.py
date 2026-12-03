@@ -191,15 +191,15 @@ def synchronize_inmemory_channel_layer():
     def wrap(func):
         if inspect.iscoroutinefunction(func):
 
-            async def wrapper(*args, **kwds):
+            async def async_wrapper(*args, **kwds):
                 with guard:
                     return await func(*args, **kwds)
 
-        else:
+            return async_wrapper
 
-            def wrapper(*args, **kwds):
-                with guard:
-                    return func(*args, **kwds)
+        def wrapper(*args, **kwds):
+            with guard:
+                return func(*args, **kwds)
 
         return wrapper
 

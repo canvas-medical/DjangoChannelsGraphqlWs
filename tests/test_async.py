@@ -72,15 +72,13 @@ async def test_broadcast(gql):
     msg_id = await client.send(
         msg_type="start",
         payload={
-            "query": textwrap.dedent(
-                """
+            "query": textwrap.dedent("""
                 mutation send_message($message: String!) {
                     send_message(message: $message) {
                         success
                     }
                 }
-                """
-            ),
+                """),
             "variables": {"message": message},
             "operationName": "send_message",
         },
@@ -101,15 +99,13 @@ async def test_broadcast(gql):
     msg_id = await client.send(
         msg_type="start",
         payload={
-            "query": textwrap.dedent(
-                """
+            "query": textwrap.dedent("""
                 mutation send_timestamps($count: Int!) {
                     send_timestamps(count: $count) {
                         success
                     }
                 }
-                """
-            ),
+                """),
             "variables": {"count": count},
             "operationName": "send_timestamps",
         },
@@ -184,7 +180,7 @@ class SendTimestamps(graphene.Mutation, name="SendTimestampsPayload"):  # type: 
 
         for idx in range(count):
             now = datetime.fromtimestamp(time.monotonic())
-            payload = dict(message=now.isoformat(), delay=(count - idx) / 10)
+            payload = {"message": now.isoformat(), "delay": (count - idx) / 10}
             await OnMessageSent.broadcast(payload=payload)
 
         return SendTimestamps(success=True)
