@@ -86,7 +86,7 @@ tox = "*"
 # Black - the uncompromising code formatter.
 # https://black.readthedocs.io/en/stable/index.html
 [tool.black]
-target-version = ["py312", "py313"]
+target-version = ["py312", "py313", "py314", "py315"]
 
 # ---------------------------------------------------------------- ISORT
 # Isort configuration.
@@ -165,7 +165,7 @@ omit = ["**/test_*.py"]
 legacy_tox_ini = """
 [tox]
 isolated_build = true
-envlist = py312,py313
+envlist = py312,py313,py314,py315
 [testenv]
 whitelist_externals = poetry
 commands_pre = poetry install -v

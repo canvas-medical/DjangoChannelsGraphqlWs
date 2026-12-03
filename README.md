@@ -95,7 +95,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     - AIOHTTP-based client.
     - Client for unit test based on the Django Channels testing
       communicator.
-- Supported Python 3.12 and newer (tests run on 3.12 and 3.13).
+- Supported Python 3.12 and newer (tests run on 3.12, 3.13, 3.14, and 3.15).
 - Works on Linux, macOS, and Windows.
 
 ## Installation
